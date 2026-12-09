@@ -120,6 +120,7 @@
       plz: str(d.plz),
       town: str(d.town),
       seller: str(d.seller),
+      warranty: str(d.warranty),
       link: str(d.link),
       status: str(d.status) || 'available',
       seen: str(d.seen),
@@ -145,9 +146,19 @@
       '</svg>';
   }
 
+  function badge(car, big) {
+    var d = car.deal;
+    if (!d || d.score == null) {
+      return '<span class="deal deal-none' + (big ? ' deal-big' : '') + '">Not enough data yet</span>';
+    }
+    return '<span class="deal deal-' + esc(d.colour) + (big ? ' deal-big' : '') + '" title="' + esc(d.reason) + '">' +
+      '<b>' + d.score + '</b> ' + esc(d.label) + '</span>';
+  }
+
   function tags(car) {
     var t = '';
     if (car.sample) t += '<span class="tag tag-sample">Sample</span>';
+    if (car.deal && car.deal.dropped) t += '<span class="tag tag-drop">Price dropped</span>';
     if (car.status === 'reserved') t += '<span class="tag tag-reserved">Reserved</span>';
     if (car.status === 'sold') t += '<span class="tag tag-sold">Sold</span>';
     return t;
@@ -198,11 +209,28 @@
 
   var SORTS = {
     'default': ['Our order', null],
+    'best': ['Best deal', function (a, b) { return dealScore(b) - dealScore(a); }],
     'price-asc': ['Price: low to high', function (a, b) { return (a.price || 0) - (b.price || 0); }],
     'price-desc': ['Price: high to low', function (a, b) { return (b.price || 0) - (a.price || 0); }],
     'year-desc': ['Newest first', function (a, b) { return (b.year || 0) - (a.year || 0); }],
     'km-asc': ['Lowest km', function (a, b) { return (a.km || 0) - (b.km || 0); }]
   };
+
+  function dealScore(c) { return c.deal && c.deal.score != null ? c.deal.score : -1; }
+
+  // Today's picks: the 6 folders in index.md, or else the 6 highest scores.
+  var pickFolders = [];
+  function picks() {
+    var list;
+    if (pickFolders.length === 6) {
+      list = pickFolders.map(function (f) { return cars.filter(function (c) { return c.folder === f; })[0]; })
+        .filter(function (c) { return c && c.status !== 'sold'; });
+    } else {
+      list = cars.filter(function (c) { return c.status === 'available' && dealScore(c) >= 0; })
+        .sort(function (a, b) { return dealScore(b) - dealScore(a); }).slice(0, 6);
+    }
+    return list;
+  }
 
   function selectHtml(name, label, options, value, anyText) {
     return '<label class="field"><span>' + esc(label) + '</span><select data-filter="' + name + '">' +
@@ -223,7 +251,8 @@
         '<h3>' + esc(c.title) + '</h3>' +
         '<p class="card-facts">' + esc(facts(c)) + '</p>' +
         '<p class="card-town">' + esc(c.town) + '</p>' +
-        '<p class="card-price">' + esc(euro(c.price)) + '</p>' +
+        '<div class="card-foot"><span class="card-price">' + esc(euro(c.price)) + '</span>' + badge(c) + '</div>' +
+        (c.deal && c.deal.score != null ? '<p class="card-reason">' + esc(c.deal.reason) + '</p>' : '') +
       '</div></a>';
   }
 
@@ -244,6 +273,11 @@
         '<p class="tagline">' + esc(str(d.tagline)) + '</p>' +
         '<div class="intro">' + html(paras(site.body)) + '</div>' +
       '</section>' +
+      (function () {
+        var p = picks();
+        return p.length ? '<section class="picks"><h2>Today\'s picks</h2><div class="cards">' + p.map(card).join('') + '</div></section>' : '';
+      })() +
+      '<h2 class="list-title">All cars</h2>' +
       '<section class="filters" aria-label="Filters">' + controls +
         '<button type="button" class="reset" id="reset">Clear filters</button>' +
       '</section>' +
@@ -298,6 +332,19 @@
         }).join('') + '</ol></section>'
       : '';
 
+    var d = c.deal;
+    var scoreBox = '<section class="score-box">' + badge(c, true) +
+      (d && d.score != null
+        ? '<p class="score-reason">' + esc(d.reason) + '</p>' +
+          '<ul class="score-parts"><li>Price compared with similar cars: ' + d.base + '</li>' +
+          d.bonuses.map(function (b) { return '<li>' + esc(b.name) + ': +' + b.points + '</li>'; }).join('') +
+          (d.bonuses.length && d.bonus < d.bonuses.reduce(function (s, b) { return s + b.points; }, 0) ? '<li>Bonuses are capped at +' + d.bonus + '</li>' : '') +
+          '</ul>' +
+          '<p class="score-how">Similar cars: same make, model and fuel, ' +
+          (d.widened ? 'year within 2 and mileage within 40,000 km' : 'year within 1 and mileage within 25,000 km') + '.</p>'
+        : '<p class="score-reason">We need at least 5 similar cars to compare the price. There are not enough yet.</p>') +
+      '</section>';
+
     var ad = c.sample
       ? '<p class="note">This is a sample car. There is no real ad behind it.</p>'
       : (c.link ? '<p><a class="button" href="' + esc(c.link) + '" target="_blank" rel="noopener nofollow">See the original ad</a></p>' : '');
@@ -310,6 +357,7 @@
           '<div class="card-tags">' + tags(c) + '</div>' +
           '<h1>' + esc(c.title) + '</h1>' +
           '<p class="car-price">' + esc(euro(c.price)) + '</p>' +
+          scoreBox +
           '<p class="summary">' + inline(c.summary) + '</p>' +
           '<dl class="facts">' + rows.map(function (r) { return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>' +
           html(c.more) +
@@ -400,6 +448,7 @@
     var picks = Array.isArray(index.picks) ? index.picks : [];
     if (picks.length && picks.length !== 6) warn('index.md: picks needs exactly 6 cars (has ' + picks.length + ').');
     picks.forEach(function (p) { if (folders.indexOf(p) < 0) warn('index.md: pick "' + p + '" is not in the cars list.'); });
+    pickFolders = picks;
 
     return Promise.all(folders.map(function (folder) {
       return load('content/cars/' + folder + '/car.md')
@@ -408,6 +457,12 @@
     }));
   }).then(function (list) {
     cars = list.filter(Boolean);
+    if (window.NordScore) {
+      // Sold cars still count as similar cars.
+      cars.forEach(function (c) { c.deal = window.NordScore.score(c, cars, { labels: site.data.labels }); });
+    } else {
+      warn('assets/score.js did not load: no deal scores.');
+    }
     route();
     window.addEventListener('hashchange', route);
     if (CHECK) return Promise.all(cars.map(checkCar)).then(showCheck);
