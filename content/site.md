@@ -20,6 +20,14 @@ region:
   - 37
   - 38
   - 49
+filters:
+  - make
+  - price
+  - year
+  - km
+  - fuel
+  - gearbox
+  - status
 labels:
   - 80 | Great deal | green
   - 60 | Good deal | lightgreen
@@ -36,4 +44,4 @@ badges:
 
 We compare each used car with similar ones for sale in Hamburg, Bremen, Schleswig-Holstein, Lower Saxony and Mecklenburg-Vorpommern. Every price gets a score and a one-line reason.
 
-This site is a draft. The car list comes next.
+This site is a draft. The cars below are samples, made up to test the site.

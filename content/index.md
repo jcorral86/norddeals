@@ -1,4 +1,34 @@
 ---
 cars:
+  - sample-vw-golf-2019-kiel
+  - sample-vw-golf-2019-hamburg
+  - sample-vw-golf-2020-hannover
+  - sample-vw-golf-2018-bremen
+  - sample-vw-golf-2019-luebeck
+  - sample-vw-golf-2020-oldenburg
+  - sample-vw-golf-2018-rostock
+  - sample-skoda-octavia-2019-osnabrueck
+  - sample-skoda-octavia-2018-braunschweig
+  - sample-skoda-octavia-2019-celle
+  - sample-skoda-octavia-2020-lueneburg
+  - sample-skoda-octavia-2018-flensburg
+  - sample-skoda-octavia-2019-stade
+  - sample-vw-polo-2020-schwerin
+  - sample-vw-polo-2019-goettingen
+  - sample-vw-polo-2021-wolfsburg
+  - sample-ford-focus-2019-neumuenster
+  - sample-ford-focus-2020-cuxhaven
+  - sample-opel-astra-2018-wilhelmshaven
+  - sample-opel-astra-2020-greifswald
+  - sample-toyota-yaris-2020-hamburg
+  - sample-toyota-yaris-2019-bremen
+  - sample-renault-zoe-2020-hannover
+  - sample-renault-zoe-2021-kiel
+  - sample-bmw-320d-2018-hamburg
+  - sample-bmw-320d-2019-luebeck
+  - sample-mercedes-a180-2019-rostock
+  - sample-mercedes-a180-2018-osnabrueck
+  - sample-audi-a3-2019-braunschweig
+  - sample-audi-a3-2020-oldenburg
 picks:
 ---
