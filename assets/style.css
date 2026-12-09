@@ -1,0 +1,117 @@
+:root {
+  --bg: #f7f7f4;
+  --surface: #ffffff;
+  --text: #1d2229;
+  --muted: #5b6470;
+  --line: #e2e2dc;
+  --accent: #1f5f8b;
+  --draft: #b4530f;
+  --ok: #1f7a3a;
+  --warn: #b4530f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14171b;
+    --surface: #1c2026;
+    --text: #e8eaed;
+    --muted: #9aa3ad;
+    --line: #2c323a;
+    --accent: #6fb0e0;
+    --draft: #f0a35e;
+    --ok: #6cc58a;
+    --warn: #f0a35e;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.site-header,
+main,
+.site-footer {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.site-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  font-weight: 700;
+  font-size: 20px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.draft-tag {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--draft);
+  border: 1px solid var(--draft);
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+
+.hero { padding: 40px 0 24px; }
+.hero h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 40px); }
+.tagline { margin: 0 0 16px; font-size: 18px; color: var(--muted); }
+.intro p { margin: 0 0 12px; max-width: 60ch; }
+
+a { color: var(--accent); }
+
+.empty {
+  padding: 32px 16px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+  text-align: center;
+}
+
+.site-footer {
+  margin-top: 48px;
+  padding-top: 18px;
+  padding-bottom: 32px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* ?check box */
+.check-box {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  max-width: min(420px, calc(100vw - 32px));
+  max-height: 60vh;
+  overflow: auto;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 14px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, .15);
+  z-index: 1000;
+}
+.check-box.ok { border-color: var(--ok); }
+.check-box.bad { border-color: var(--warn); }
+.check-box strong { display: block; margin-bottom: 4px; }
+.check-box.ok strong { color: var(--ok); }
+.check-box.bad strong { color: var(--warn); }
+.check-box ul { margin: 4px 0 0; padding-left: 18px; }
