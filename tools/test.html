@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Score tests</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; margin: 24px 16px; background: #fff; color: #1d2229; }
+    .ok { color: #1f7a3a; } .bad { color: #b4530f; }
+  </style>
+</head>
+<body>
+  <h1>Score tests</h1>
+  <p id="out">Running…</p>
+  <ul id="fails"></ul>
+  <script src="../assets/score.js"></script>
+  <script src="test.js"></script>
+  <script>
+    var r = window.NordScoreTest;
+    var out = document.getElementById('out');
+    out.textContent = r.passed + ' passed, ' + r.failed.length + ' failed';
+    out.className = r.failed.length ? 'bad' : 'ok';
+    document.getElementById('fails').innerHTML = r.failed.map(function (f) {
+      return '<li>' + f.replace(/</g, '&lt;') + '</li>';
+    }).join('');
+  </script>
+</body>
+</html>
