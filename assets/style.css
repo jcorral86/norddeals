@@ -93,6 +93,160 @@ a { color: var(--accent); }
   font-size: 14px;
 }
 
+.loading { padding: 40px 0; color: var(--muted); }
+
+/* Filters */
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px 12px;
+  align-items: end;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.field select {
+  font: inherit;
+  font-size: 15px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px;
+  min-width: 0;
+}
+.reset {
+  font: inherit;
+  font-size: 14px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+}
+.count { margin: 16px 0 10px; color: var(--muted); font-size: 14px; }
+
+/* Cards */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+.cards .empty { grid-column: 1 / -1; }
+.card {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color .15s, transform .15s;
+}
+.card:hover, .card:focus-visible { border-color: var(--accent); transform: translateY(-1px); }
+.card-media {
+  aspect-ratio: 16 / 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  color: var(--muted);
+}
+.card-media img { width: 100%; height: 100%; object-fit: cover; }
+.car-drawing { width: 70%; height: auto; }
+.card-body { padding: 12px 14px 14px; display: flex; flex-direction: column; flex: 1; }
+.card-body h3 { margin: 2px 0 4px; font-size: 17px; line-height: 1.3; }
+.card-facts, .card-town { margin: 0; font-size: 14px; color: var(--muted); }
+.card-price { margin: auto 0 0; padding-top: 10px; font-size: 20px; font-weight: 700; }
+.card-tags { display: flex; flex-wrap: wrap; gap: 6px; min-height: 0; }
+
+.tag {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  border-radius: 4px;
+  padding: 1px 6px;
+  border: 1px solid currentColor;
+}
+.tag-sample { color: var(--draft); }
+.tag-reserved { color: var(--accent); }
+.tag-sold { color: var(--muted); }
+
+/* Car page */
+.back { margin: 20px 0 12px; }
+.back a { text-decoration: none; }
+.car {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 24px;
+  align-items: start;
+}
+.gallery { display: grid; gap: 10px; }
+.gallery figure { margin: 0; }
+.gallery img { width: 100%; border-radius: 8px; display: block; }
+.gallery figcaption { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.gallery-empty {
+  aspect-ratio: 16 / 10;
+  place-items: center;
+  align-content: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+}
+.gallery-empty p { margin: 0; font-size: 14px; }
+.car-main h1 { margin: 6px 0 4px; font-size: clamp(24px, 4vw, 32px); line-height: 1.2; }
+.car-price { margin: 0 0 12px; font-size: 28px; font-weight: 700; }
+.summary { margin: 0 0 16px; }
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  margin: 0 0 16px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 15px;
+}
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+.note { color: var(--muted); font-size: 14px; }
+.button {
+  display: inline-block;
+  padding: 10px 16px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--bg);
+  text-decoration: none;
+  font-weight: 600;
+}
+.history { margin-top: 32px; }
+.history h2 { font-size: 20px; margin: 0 0 10px; }
+.history ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.history li {
+  display: grid;
+  grid-template-columns: 110px 90px 1fr;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+.h-date { color: var(--muted); }
+.h-price { font-weight: 600; }
+
+@media (max-width: 720px) {
+  .car { grid-template-columns: 1fr; }
+  .filters { grid-template-columns: 1fr 1fr; }
+  .history li { grid-template-columns: 1fr auto; }
+  .h-note { grid-column: 1 / -1; color: var(--muted); }
+}
+
 /* ?check box */
 .check-box {
   position: fixed;
