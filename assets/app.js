@@ -358,6 +358,7 @@
           '<h1>' + esc(c.title) + '</h1>' +
           '<p class="car-price">' + esc(euro(c.price)) + '</p>' +
           scoreBox +
+          saveButton(c) +
           '<p class="summary">' + inline(c.summary) + '</p>' +
           '<dl class="facts">' + rows.map(function (r) { return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>' +
           html(c.more) +
@@ -365,14 +366,218 @@
         '</div>' +
       '</article>' + history;
     document.title = c.title + ' · NordDeals';
+    wireSave(c);
+    onOpenCar(c);
+  }
+
+  // ---- Game --------------------------------------------------------------
+  var G = window.NordGame;
+  var game = G ? G.load() : null;
+  var round = null; // { cars, i, guesses, range, answered }
+
+  function today() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function isGreat(c) {
+    if (!c.deal || c.deal.score == null || !window.NordScore) return false;
+    var labels = window.NordScore.parseLabels(site.data.labels);
+    var top = labels.length ? Math.max.apply(null, labels.map(function (l) { return l.min; })) : 80;
+    return c.deal.score >= top;
+  }
+
+  function levels() { return G.parseLevels(site.data.levels); }
+
+  function updatePlayLink() {
+    var a = document.getElementById('play-link');
+    if (a && game) a.textContent = 'Play · ' + group(game.points) + ' pts';
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var t = document.getElementById('toast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'toast';
+      t.className = 'toast';
+      t.setAttribute('role', 'status');
+      document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  }
+
+  function keep(r, msg) {
+    game = r.state;
+    G.save(game);
+    updatePlayLink();
+    if (r.earned && msg) toast('+' + r.earned + ' points · ' + msg);
+  }
+
+  function onOpenCar(c) {
+    if (!G) return;
+    keep(G.openCar(game, c.folder, isGreat(c), today()), 'Great deal spotted');
+  }
+
+  function saveButton(c) {
+    if (!G) return '';
+    var on = !!game.saved[c.folder];
+    return '<button type="button" class="save' + (on ? ' on' : '') + '" id="save" aria-pressed="' + on + '">' +
+      (on ? '★ Saved' : '☆ Save this car') + '</button>';
+  }
+
+  function wireSave(c) {
+    var b = document.getElementById('save');
+    if (!b) return;
+    b.addEventListener('click', function () {
+      keep(G.toggleSave(game, c.folder), 'Car saved');
+      b.outerHTML = saveButton(c);
+      wireSave(c);
+    });
+  }
+
+  function progressHtml() {
+    var lv = G.levelFor(game.points, levels());
+    var cur = lv.current, next = lv.next;
+    var pct = next ? Math.round(((game.points - (cur ? cur.min : 0)) / (next.min - (cur ? cur.min : 0))) * 100) : 100;
+    var streak = G.currentStreak(game, today());
+    var badges = G.parseBadges(site.data.badges);
+    var saved = cars.filter(function (c) { return game.saved[c.folder]; });
+    return '<section class="progress">' +
+        '<div class="stats">' +
+          '<div><span class="stat-num">' + group(game.points) + '</span><span class="stat-label">points</span></div>' +
+          '<div><span class="stat-num">' + esc(cur ? cur.name : '–') + '</span><span class="stat-label">level</span></div>' +
+          '<div><span class="stat-num">' + streak + '</span><span class="stat-label">day streak' + (game.bestStreak > 1 ? ' (best ' + game.bestStreak + ')' : '') + '</span></div>' +
+          '<div><span class="stat-num">' + group(game.bestRound) + '</span><span class="stat-label">best round</span></div>' +
+        '</div>' +
+        '<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><span style="width:' + pct + '%"></span></div>' +
+        '<p class="bar-note">' + (next ? group(next.min - game.points) + ' points to ' + esc(next.name) + '.' : 'Top level reached.') + '</p>' +
+        (badges.length ? '<h3>Badges</h3><ul class="badges">' + badges.map(function (b) {
+          var has = G.hasBadge(game, b.id);
+          return '<li class="' + (has ? 'has' : '') + '"><strong>' + (has ? '✓ ' : '') + esc(b.name) + '</strong><span>' + esc(b.text) + '</span></li>';
+        }).join('') + '</ul>' : '') +
+        '<h3>How to earn points</h3>' +
+        '<ul class="how"><li>Guess the price: within 5% = 100, within 10% = 60, within 20% = 25.</li>' +
+        '<li>Open a Great deal: +10 (once per car).</li><li>Save a car: +5 (once per car).</li>' +
+        '<li>Open at least one car a day to keep your streak.</li></ul>' +
+        '<p class="note">Points stay in this browser only. No account, nothing is sent anywhere.</p>' +
+        (saved.length ? '<h3>Saved cars</h3><div class="cards">' + saved.map(card).join('') + '</div>' : '') +
+      '</section>';
+  }
+
+  function renderPlay() {
+    document.title = 'Play · NordDeals';
+    if (!G) {
+      app.innerHTML = '<p class="back"><a href="#">← All cars</a></p><p class="empty">The game did not load. The car list still works.</p>';
+      return;
+    }
+    app.innerHTML = '<p class="back"><a href="#">← All cars</a></p>' +
+      '<h1 class="play-title">Guess the price</h1>' +
+      '<div class="play">' +
+        '<section class="guess" id="guess"></section>' +
+        '<div id="progress"></div>' +
+      '</div>';
+    drawProgress();
+    drawGuess();
+  }
+
+  function drawProgress() {
+    var p = document.getElementById('progress');
+    if (p) p.innerHTML = progressHtml();
+  }
+
+  function startRound() {
+    var list = G.pickRound(cars);
+    round = { cars: list, i: 0, guesses: [], range: G.sliderRange(cars), answered: false };
+  }
+
+  function drawGuess() {
+    var box = document.getElementById('guess');
+    if (!box) return;
+    // Back from "See this car": skip the car already answered.
+    if (round && round.guesses.length > round.i) round.i = round.guesses.length;
+
+    if (!round) {
+      box.innerHTML = '<p>We show you a car without its price. Move the slider to your guess. ' +
+        'Ten cars per round; the closer you are, the more points you get.</p>' +
+        (G.pickRound(cars).length ? '<button type="button" class="button" id="start">Start a round</button>'
+          : '<p class="empty">There are no cars with a price yet.</p>');
+      var s = document.getElementById('start');
+      if (s) s.addEventListener('click', function () { startRound(); drawGuess(); });
+      return;
+    }
+
+    if (round.i >= round.cars.length) {
+      var r = G.finishRound(game, round.guesses);
+      game = r.state; G.save(game); updatePlayLink();
+      box.innerHTML = '<h2>Round finished</h2><p class="round-total">' + group(r.total) + ' points</p>' +
+        '<ol class="round-list">' + round.guesses.map(function (g) {
+          return '<li><span>' + esc(g.car.title) + '</span><span>' + esc(euro(g.car.price)) + '</span><span>+' + g.points + '</span></li>';
+        }).join('') + '</ol>' +
+        '<button type="button" class="button" id="again">Play again</button>';
+      round = null;
+      document.getElementById('again').addEventListener('click', function () { startRound(); drawGuess(); });
+      drawProgress();
+      return;
+    }
+
+    var c = round.cars[round.i];
+    var rg = round.range;
+    var mid = Math.round((rg.min + rg.max) / 2 / rg.step) * rg.step;
+    var img = c.photos.length ? '<img src="' + photoUrl(c, c.photos[0].file) + '" alt="' + esc(c.title) + '">' : drawing(c);
+    box.innerHTML =
+      '<p class="round-step">Car ' + (round.i + 1) + ' of ' + round.cars.length +
+        ' · ' + group(round.guesses.reduce(function (s, g) { return s + g.points; }, 0)) + ' points so far</p>' +
+      '<div class="guess-car">' +
+        '<div class="card-media">' + img + '</div>' +
+        '<div><div class="card-tags">' + tags(c).replace(/<span class="tag tag-drop">[^<]*<\/span>/, '') + '</div>' +
+        '<h2>' + esc(c.title) + '</h2>' +
+        '<p class="card-facts">' + esc(facts(c)) + '</p>' +
+        '<p class="card-town">' + esc(c.town) + (c.seller === 'private' ? ' · Private seller' : c.seller === 'dealer' ? ' · Dealer' : '') + '</p></div>' +
+      '</div>' +
+      '<label class="slider"><span>Your guess: <output id="guess-out">' + euro(mid) + '</output></span>' +
+        '<input type="range" id="guess-in" min="' + rg.min + '" max="' + rg.max + '" step="' + rg.step + '" value="' + mid + '">' +
+        '<span class="slider-ends"><span>' + euro(rg.min) + '</span><span>' + euro(rg.max) + '</span></span>' +
+      '</label>' +
+      '<div id="answer"><button type="button" class="button" id="lock">Guess</button></div>';
+
+    var input = document.getElementById('guess-in');
+    var out = document.getElementById('guess-out');
+    input.addEventListener('input', function () { out.textContent = euro(+input.value); });
+    document.getElementById('lock').addEventListener('click', function () {
+      var guess = +input.value;
+      var pts = G.guessPoints(guess, c.price);
+      // One decimal, so "10.4% under" does not look like the 10% band.
+      var off = Math.round(Math.abs(guess - c.price) / c.price * 1000) / 10;
+      round.guesses.push({ car: c, guess: guess, points: pts });
+      input.disabled = true;
+      var last = round.i + 1 >= round.cars.length;
+      document.getElementById('answer').innerHTML =
+        '<div class="result ' + (pts ? 'hit' : 'miss') + '">' +
+          '<p><strong>' + esc(euro(c.price)) + '</strong> · you were ' + (off === 0 ? 'spot on' : off + '% ' + (guess > c.price ? 'over' : 'under')) +
+          ' · <strong>+' + pts + ' points</strong></p>' +
+          '<p>' + badge(c) + (c.status === 'sold' ? ' <span class="tag tag-sold">Sold</span>' : '') +
+          ' <a href="#car/' + encodeURIComponent(c.folder) + '">See this car</a></p>' +
+        '</div>' +
+        '<button type="button" class="button" id="next">' + (last ? 'See the result' : 'Next car') + '</button>';
+      document.getElementById('next').addEventListener('click', function () { round.i++; drawGuess(); });
+      document.getElementById('next').focus();
+    });
   }
 
   // ---- Router ------------------------------------------------------------
   function route() {
     var h = decodeURIComponent(location.hash.replace(/^#/, ''));
     var m = h.match(/^car\/(.+)$/);
-    if (m) {
-      if (!document.querySelector('.car')) listScroll = window.scrollY;
+    if (h === 'play') {
+      if (!document.querySelector('.car') && !document.querySelector('.play')) listScroll = window.scrollY;
+      renderPlay();
+      window.scrollTo(0, 0);
+    } else if (m) {
+      if (!document.querySelector('.car') && !document.querySelector('.play')) listScroll = window.scrollY;
       renderCar(m[1]);
       window.scrollTo(0, 0);
     } else {
@@ -463,6 +668,15 @@
     } else {
       warn('assets/score.js did not load: no deal scores.');
     }
+    if (G) {
+      if (!G.parseLevels(site.data.levels).length) warn('site.md: no levels for the game.');
+      G.parseBadges(site.data.badges).forEach(function (b) {
+        if (!G.BADGE_TESTS[b.id]) warn('site.md: unknown badge "' + b.id + '" (known: ' + Object.keys(G.BADGE_TESTS).join(', ') + ').');
+      });
+    } else {
+      warn('assets/game.js did not load: no game.');
+    }
+    updatePlayLink();
     route();
     window.addEventListener('hashchange', route);
     if (CHECK) return Promise.all(cars.map(checkCar)).then(showCheck);
