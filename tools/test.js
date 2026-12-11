@@ -105,6 +105,74 @@
     golfs([15000, 15000, 15000, 15000, 15000], { model: '3 Series', km: 200000, year: 2010 }), { today: TODAY });
   eq('plural with space', r.reason, 'About the same as the median of 5 similar 3 Series cars (€15,000).');
 
+  // ---- Game (assets/game.js) ----
+  var G = (typeof require === 'function' && typeof module === 'object')
+    ? require('../assets/game.js')
+    : root.NordGame;
+
+  // Guess the price
+  eq('guess exact', G.guessPoints(10000, 10000), 100);
+  eq('guess 5%', G.guessPoints(10500, 10000), 100);
+  eq('guess 5.1%', G.guessPoints(9490, 10000), 60);
+  eq('guess 10%', G.guessPoints(9000, 10000), 60);
+  eq('guess 20%', G.guessPoints(12000, 10000), 25);
+  eq('guess 21%', G.guessPoints(12100, 10000), 0);
+  eq('guess no price', G.guessPoints(5000, 0), 0);
+
+  var pool10 = [];
+  for (var n = 0; n < 14; n++) pool10.push({ folder: 'c' + n, price: 10000 + n * 1000 });
+  pool10.push({ folder: 'noprice', price: null });
+  var rnd = G.pickRound(pool10, function () { return 0.3; });
+  eq('round has 10 cars', rnd.length, 10);
+  eq('round skips cars without price', rnd.some(function (c) { return c.folder === 'noprice'; }), false);
+  eq('round no repeats', Object.keys(rnd.reduce(function (o, c) { o[c.folder] = 1; return o; }, {})).length, 10);
+  eq('small round', G.pickRound(pool10.slice(0, 3)).length, 3);
+  eq('slider range', G.sliderRange([{ price: 8000 }, { price: 30000 }]), { min: 4000, max: 45000, step: 100 });
+
+  var fr = G.finishRound(G.fresh(), [{ points: 100 }, { points: 60 }, { points: 0 }, { points: 100 }]);
+  eq('round total', fr.total, 260);
+  eq('round adds points', fr.state.points, 260);
+  eq('round counted', fr.state.rounds, 1);
+  eq('close guesses', fr.state.closeGuesses, 2);
+  eq('best round kept', G.finishRound(fr.state, [{ points: 25 }]).state.bestRound, 260);
+
+  // Deal hunter: great deals, saves, streak
+  var o = G.openCar(G.fresh(), 'a', true, '2026-12-09');
+  eq('great deal +10', o.earned, 10);
+  eq('great deal once', G.openCar(o.state, 'a', true, '2026-12-09').earned, 0);
+  eq('normal car no points', G.openCar(o.state, 'b', false, '2026-12-09').earned, 0);
+  eq('streak day 1', o.state.streak, 1);
+  var s2 = G.openCar(o.state, 'b', false, '2026-12-10').state;
+  eq('streak day 2', s2.streak, 2);
+  eq('streak same day', G.openCar(s2, 'c', false, '2026-12-10').state.streak, 2);
+  eq('streak across months', G.openCar(G.openCar(G.fresh(), 'a', false, '2026-11-30').state, 'a', false, '2026-12-01').state.streak, 2);
+  var s4 = G.openCar(s2, 'b', false, '2026-12-13').state;
+  eq('streak broken', s4.streak, 1);
+  eq('best streak kept', s4.bestStreak, 2);
+  eq('streak shown today', G.currentStreak(s2, '2026-12-11'), 2);
+  eq('streak shown broken', G.currentStreak(s2, '2026-12-12'), 0);
+
+  var sv = G.toggleSave(G.fresh(), 'a');
+  eq('save +5', sv.earned, 5);
+  var un = G.toggleSave(sv.state, 'a');
+  eq('unsave', un.state.saved.a, undefined);
+  eq('save again no points', G.toggleSave(un.state, 'a').earned, 0);
+  eq('points after save/unsave', G.toggleSave(un.state, 'a').state.points, 5);
+
+  // Levels and badges from site.md lines
+  var lv = G.parseLevels(['0 | Learner', '200 | Spotter', '800 | Hunter', '2000 | Bargain master']);
+  eq('level 0', G.levelFor(0, lv).current.name, 'Learner');
+  eq('level 199 next', G.levelFor(199, lv).next.name, 'Spotter');
+  eq('level 800', G.levelFor(800, lv).current.name, 'Hunter');
+  eq('level top no next', G.levelFor(5000, lv).next, null);
+  var bd = G.parseBadges(['sharp-eye | Sharp eye | Guess a price within 5%']);
+  eq('badge parsed', bd[0], { id: 'sharp-eye', name: 'Sharp eye', text: 'Guess a price within 5%' });
+  eq('badge not yet', G.hasBadge(G.fresh(), 'sharp-eye'), false);
+  eq('badge earned', G.hasBadge(fr.state, 'sharp-eye'), true);
+  eq('first round badge', G.hasBadge(fr.state, 'first-round'), true);
+  eq('unknown badge', G.hasBadge(fr.state, 'nope'), false);
+  eq('bad saved state', G.normalise({ points: 'lots', rounds: 3 }).points, 0);
+
   var result = { passed: passed, failed: failed };
   if (typeof module === 'object' && module.exports) {
     failed.forEach(function (f) { console.log('FAIL ' + f); });
