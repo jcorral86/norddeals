@@ -40,6 +40,12 @@ levels:
   - 800 | Hunter
   - 2000 | Bargain master
 badges:
+  - first-round | First round | Finish a round of Guess the price
+  - sharp-eye | Sharp eye | Guess a price within 5%
+  - steady-hand | Steady hand | Score 500 or more in one round
+  - deal-spotter | Deal spotter | Open 5 great deals
+  - collector | Collector | Save 5 cars
+  - week-streak | Week streak | Open a car 7 days in a row
 ---
 
 We compare each used car with similar ones for sale in Hamburg, Bremen, Schleswig-Holstein, Lower Saxony and Mecklenburg-Vorpommern. Every price gets a score and a one-line reason.
